@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_NAME="$(basename "$0")"
+TARGET_USER="$(id -un)"
+SAFE_USER="${TARGET_USER//./_}"
+RULE_PREFIX="/etc/sudoers.d/99-${SAFE_USER}-temp-nopasswd"
+SUDOERS_FILE="${RULE_PREFIX}-$$"
+TMP_FILE=""
+RULE_INSTALLED=0
+CLEANED=0
+
+show_help() {
+    cat <<EOF
+用法: ${SCRIPT_NAME} [选项] [--] <命令> [参数...]
+
+说明:
+  在当前命令的生命周期内，为当前用户 (${TARGET_USER}) 临时启用 sudo 免密权限，
+  用于运行需要临时 root 权限的 Agent 或自动化工具。命令退出（包括正常退出、
+  Ctrl+C 中断或被 TERM/HUP 信号终止）后，将自动撤销临时免密规则。
+
+选项:
+  -h, --help      显示此帮助信息并退出
+  --clean         清理因异常退出（如 kill -9 或断电）残留的临时免密规则
+  --              结束选项解析，后续内容全部作为要执行的命令及参数
+
+示例:
+  ${SCRIPT_NAME} claude
+  ${SCRIPT_NAME} agy --version
+  ${SCRIPT_NAME} -- bash -c "sudo id && sudo whoami"
+  ${SCRIPT_NAME} --clean
+
+安全说明:
+  1. 临时规则文件位于 /etc/sudoers.d/，权限为 0440，写入前会通过 visudo 严格校验语法。
+  2. 每次运行使用带进程号 (PID) 的独立规则文件，多个终端并发运行互不干扰。
+  3. 若进程被 kill -9 强制终止导致自动清理未触发，请手动运行 '${SCRIPT_NAME} --clean' 清理残留规则。
+EOF
+}
+
+cleanup() {
+    local exit_code=$?
+    if [ "$CLEANED" -eq 0 ]; then
+        CLEANED=1
+        if [ -n "$TMP_FILE" ] && [ -f "$TMP_FILE" ]; then
+            rm -f "$TMP_FILE"
+        fi
+        if [ "$RULE_INSTALLED" -eq 1 ]; then
+            if sudo rm -f "$SUDOERS_FILE" 2>/dev/null; then
+                echo -e "\n[安全提示] 临时 sudo 免密已自动撤销" >&2
+            else
+                echo -e "\n[警告] 自动撤销失败，请手动删除: ${SUDOERS_FILE}" >&2
+            fi
+        fi
+    fi
+    return "$exit_code"
+}
+
+clean_stale_rules() {
+    local legacy_file="/etc/sudoers.d/${TARGET_USER}-temp-nopasswd"
+    echo "[信息] 正在清理残留的临时 sudo 免密规则..." >&2
+    sudo sh -c 'rm -f "$1"-* "$2"' -- "$RULE_PREFIX" "$legacy_file"
+    echo "[安全提示] 残留规则清理完成" >&2
+}
+
+# 解析脚本自身选项（仅在命令之前生效）
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -h|--help)
+            show_help
+            exit 0
+            ;;
+        --clean)
+            clean_stale_rules
+            exit 0
+            ;;
+        --)
+            shift
+            break
+            ;;
+        -*)
+            echo "错误：未知选项 '$1'" >&2
+            echo "请使用 '${SCRIPT_NAME} --help' 查看帮助信息。" >&2
+            exit 1
+            ;;
+        *)
+            break
+            ;;
+    esac
+done
+
+# 检查是否传入了要执行的命令
+if [ $# -eq 0 ]; then
+    echo "错误：未指定要运行的命令" >&2
+    echo "用法: ${SCRIPT_NAME} [选项] [--] <命令> [参数...]" >&2
+    echo "请使用 '${SCRIPT_NAME} --help' 查看完整帮助信息。" >&2
+    exit 1
+fi
+
+# 检查目标命令是否存在
+if ! command -v "$1" >/dev/null 2>&1; then
+    echo "错误：找不到命令 '$1'" >&2
+    exit 127
+fi
+
+# 如果当前已经是 root，无需修改 sudoers，直接执行
+if [ "$(id -u)" -eq 0 ]; then
+    echo "[提示] 当前已是 root 用户，直接执行命令" >&2
+    exec "$@"
+fi
+
+# 绑定退出与信号清理（在生成临时文件之前绑定，确保中途失败也能清理）
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+
+# 1. 先验证 sudo 凭据，避免认证失败后残留临时文件
+if ! sudo -v; then
+    echo "错误：sudo 认证失败，已中止提权" >&2
+    exit 1
+fi
+
+# 2. 在临时文件中生成规则并严格校验语法，通过后再安装到 /etc/sudoers.d/
+TMP_FILE="$(mktemp)"
+printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$TARGET_USER" > "$TMP_FILE"
+chmod 0440 "$TMP_FILE"
+
+if ! sudo visudo -cf "$TMP_FILE" >/dev/null 2>&1; then
+    echo "错误：sudoers 语法校验失败，已中止提权" >&2
+    exit 1
+fi
+
+sudo install -o root -g root -m 0440 "$TMP_FILE" "$SUDOERS_FILE"
+RULE_INSTALLED=1
+rm -f "$TMP_FILE"
+TMP_FILE=""
+
+echo "[安全提示] 已为当前会话启用临时 sudo 免密权限，退出后将自动撤销" >&2
+
+# 3. 执行传入的目标命令及所有参数，并透传退出码
+set +e
+"$@"
+CMD_EXIT_CODE=$?
+exit "$CMD_EXIT_CODE"
