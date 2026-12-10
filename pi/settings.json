@@ -9,13 +9,13 @@
     "npm:pi-memory",
     "npm:pi-mcp-adapter",
     "npm:@nijaru/pi-peak-hours",
-    "npm:pi-multi-pass",
-    "npm:pi-antigravity"
+    "npm:@aiwayds/pi-orchestrator",
+    "npm:@deathbeam/pi-context"
   ],
-  "lastChangelogVersion": "1.5.2",
+  "lastChangelogVersion": "1.9.0",
   "theme": "dark",
-  "defaultProvider": "antigravity",
-  "defaultModel": "gemini-3.8-flash",
+  "defaultProvider": "google-ai-ultra",
+  "defaultModel": "gemini-4-neon",
   "defaultThinkingLevel": "medium",
   "defaultTools": [
     "+grep",
@@ -30,9 +30,9 @@
     "antigravity/gemini-4-argon": "medium"
   },
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.47.0",
-    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.88.0",
-    "{\"source\":\"npm:@narumitw/pi-plan-mode\",\"scope\":\"user\"}": "0.60.1",
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
+    "{\"source\":\"npm:@narumitw/pi-plan-mode\",\"scope\":\"user\"}": "0.65.0",
     "{\"source\":\"npm:pi-memory\",\"scope\":\"user\"}": "0.4.2",
     "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1"
   },
