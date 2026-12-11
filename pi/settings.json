@@ -1,7 +1,6 @@
 {
   "packages": [
     "npm:pi-web-access",
-    "npm:pi-subagents",
     "npm:@narumitw/pi-plan-mode",
     "npm:@juicesharp/rpiv-todo",
     "npm:@juicesharp/rpiv-ask-user-question",
@@ -9,10 +8,13 @@
     "npm:pi-memory",
     "npm:pi-mcp-adapter",
     "npm:@nijaru/pi-peak-hours",
-    "npm:@aiwayds/pi-orchestrator",
-    "npm:@deathbeam/pi-context"
+    "npm:@deathbeam/pi-context",
+    "https://github.com/gsanhueza/pi-token-speed",
+    "npm:@tintinweb/pi-subagents",
+    "npm:@tintinweb/pi-tasks",
+    "npm:@yeliu84/pi-model-router"
   ],
-  "lastChangelogVersion": "1.9.0",
+  "lastChangelogVersion": "1.9.1",
   "theme": "dark",
   "defaultProvider": "google-ai-ultra",
   "defaultModel": "gemini-4-neon",
@@ -31,11 +33,14 @@
   },
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
-    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
-    "{\"source\":\"npm:@narumitw/pi-plan-mode\",\"scope\":\"user\"}": "0.65.0",
+    "{\"source\":\"npm:@narumitw/pi-plan-mode\",\"scope\":\"user\"}": "0.66.0",
     "{\"source\":\"npm:pi-memory\",\"scope\":\"user\"}": "0.4.2",
-    "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1"
+    "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1",
+    "{\"source\":\"npm:@tintinweb/pi-subagents\",\"scope\":\"user\"}": "0.26.3",
+    "{\"source\":\"npm:@tintinweb/pi-tasks\",\"scope\":\"user\"}": "0.9.1",
+    "{\"source\":\"npm:@yeliu84/pi-model-router\",\"scope\":\"user\"}": "0.5.11"
   },
   "deviceId": "8dd2deae-7338-46db-8f93-2ccb8d88a729",
-  "hideThinkingBlock": true
+  "hideThinkingBlock": true,
+  "radiusIntroShown": true
 }
